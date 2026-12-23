@@ -3,7 +3,48 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Minecraft Survival &amp; PvP Yardımcısı</title>
+  <title>Minecraft Survival &amp; PvP Helper</title>
+  <meta name="color-scheme" content="dark light">
+  <script>
+    (function () {
+      var LANG_KEY = "mc_survival_pvp_lang_v1";
+      var THEME_KEY = "mc_survival_pvp_theme_v1";
+      var TITLES = {
+        tr: "Minecraft Survival & PvP Yardımcısı",
+        en: "Minecraft Survival & PvP Helper"
+      };
+      function detectLang() {
+        var saved = null;
+        try { saved = localStorage.getItem(LANG_KEY); } catch (e) {}
+        if (saved === "tr" || saved === "en") return saved;
+        var list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ""];
+        for (var i = 0; i < list.length; i++) {
+          var code = String(list[i] || "").toLowerCase();
+          if (code.indexOf("tr") === 0) return "tr";
+          if (code.indexOf("en") === 0) return "en";
+        }
+        return "en";
+      }
+      function detectTheme() {
+        var saved = null;
+        try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+        if (saved === "light" || saved === "dark") return saved;
+        if (window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches) {
+          return "light";
+        }
+        return "dark";
+      }
+      var lang = detectLang();
+      var theme = detectTheme();
+      document.documentElement.lang = lang;
+      document.title = TITLES[lang];
+      if (theme === "light") {
+        document.documentElement.setAttribute("data-theme", "light");
+      } else {
+        document.documentElement.removeAttribute("data-theme");
+      }
+    })();
+  </script>
   <style>
     :root {
       color-scheme: dark;
@@ -129,6 +170,47 @@
       white-space: nowrap;
     }
 
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .lang-switch {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--btn-border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 2px;
+      min-height: 44px;
+      align-items: center;
+    }
+
+    .lang-btn {
+      background: transparent;
+      color: var(--text-muted);
+      border: none;
+      border-radius: 6px;
+      padding: 0 12px;
+      height: 36px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      transition: transform 100ms ease, opacity 120ms ease, background-color 140ms ease, color 140ms ease;
+    }
+
+    .lang-btn:active {
+      transform: scale(0.96);
+    }
+
+    .lang-btn.active {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
     .theme-toggle {
       background: var(--btn-bg);
       color: var(--text);
@@ -142,13 +224,57 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 8px;
       white-space: nowrap;
       transition: transform 100ms ease, opacity 120ms ease;
     }
 
     .theme-toggle:active {
       transform: scale(0.97);
+    }
+
+    .theme-icon-wrap {
+      position: relative;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .theme-icon {
+      position: absolute;
+      inset: 0;
+      width: 18px;
+      height: 18px;
+      transition: transform 200ms ease, opacity 200ms ease;
+      transform-origin: center;
+    }
+
+    /* Koyu temadayken (varsayılan) güneş ikonu görünür (Açık temaya geç) */
+    .theme-icon-sun {
+      opacity: 1;
+      transform: rotate(0deg) scale(1);
+    }
+
+    .theme-icon-moon {
+      opacity: 0;
+      transform: rotate(-90deg) scale(0.6);
+    }
+
+    [data-theme="light"] .theme-icon-sun {
+      opacity: 0;
+      transform: rotate(90deg) scale(0.6);
+    }
+
+    [data-theme="light"] .theme-icon-moon {
+      opacity: 1;
+      transform: rotate(0deg) scale(1);
+    }
+
+    /* View Transition: sade opacity geçişi */
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: 200ms;
+      animation-timing-function: ease;
     }
 
     nav.tabs {
@@ -775,8 +901,11 @@
       header h1 {
         font-size: 1.08rem;
       }
-      .theme-toggle {
+      .header-controls {
         width: 100%;
+      }
+      .theme-toggle {
+        flex: 1;
       }
       .btn-row .btn {
         flex: 1 1 100%;
@@ -794,6 +923,11 @@
         animation: none !important;
         transition: none !important;
       }
+      ::view-transition-group(*),
+      ::view-transition-old(*),
+      ::view-transition-new(*) {
+        animation: none !important;
+      }
       .toast {
         transform: translate(-50%, 0);
       }
@@ -801,6 +935,7 @@
       .tab-btn:active,
       .dir-btn:active,
       .item-btn:active,
+      .lang-btn:active,
       .theme-toggle:active,
       .enchant-opt:active:not(.disabled) {
         transform: none !important;
@@ -812,34 +947,51 @@
   <div class="app">
     <header>
       <div class="header-left">
-        <h1>Minecraft Survival &amp; PvP Yardımcısı</h1>
+        <h1 data-i18n="appTitle">Minecraft Survival &amp; PvP Helper</h1>
         <span class="badge-ver">Java 1.21+</span>
       </div>
-      <button type="button" class="theme-toggle" id="btn-theme-toggle" aria-label="Tema değiştir">Açık Tema</button>
+      <div class="header-controls">
+        <div class="lang-switch" role="group" data-i18n-aria-label="langGroupAria" aria-label="Language selection">
+          <button type="button" class="lang-btn" id="btn-lang-tr" data-lang="tr" aria-pressed="false">TR</button>
+          <button type="button" class="lang-btn" id="btn-lang-en" data-lang="en" aria-pressed="true">EN</button>
+        </div>
+        <button type="button" class="theme-toggle" id="btn-theme-toggle" data-i18n-aria-label="themeToggleAria" aria-label="Toggle theme">
+          <span class="theme-icon-wrap" aria-hidden="true">
+            <svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+            </svg>
+            <svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </span>
+          <span id="theme-toggle-label">Light Theme</span>
+        </button>
+      </div>
     </header>
 
-    <nav class="tabs" role="tablist" aria-label="Ana sekmeler">
-      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="portal">Nether Portal</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="anvil">Örs Büyü Sırası</button>
-      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="coords">Koordinat Defteri</button>
+    <nav class="tabs" role="tablist" data-i18n-aria-label="tabsAria" aria-label="Main tabs">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="portal" data-i18n="tabPortal">Nether Portal</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="anvil" data-i18n="tabAnvil">Anvil Enchant Order</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="coords" data-i18n="tabCoords">Coordinate Log</button>
     </nav>
 
     <!-- SEKME 1: NETHER PORTAL -->
     <section id="tab-portal" class="panel active" role="tabpanel">
       <div class="card">
         <div class="card-title">
-          <span>Overworld ↔ Nether 8:1 Koordinat Çevirici</span>
-          <span class="muted">X/Z 8'e bölünür/çarpılır, Y sabit kalır, aşağı yuvarlanır</span>
+          <span data-i18n="portalTitle">Overworld ↔ Nether 8:1 Coordinate Converter</span>
+          <span class="muted" data-i18n="portalSub">X/Z divided or multiplied by 8, Y stays fixed, rounded down</span>
         </div>
 
         <div class="direction-bar">
-          <button type="button" class="dir-btn active" data-dir="ow-to-n">Overworld → Nether (÷ 8)</button>
-          <button type="button" class="dir-btn" data-dir="n-to-ow">Nether → Overworld (× 8)</button>
+          <button type="button" class="dir-btn active" data-dir="ow-to-n" data-i18n="dirOwToN">Overworld → Nether (÷ 8)</button>
+          <button type="button" class="dir-btn" data-dir="n-to-ow" data-i18n="dirNToOw">Nether → Overworld (× 8)</button>
         </div>
 
         <div class="grid-2">
           <div class="coord-box overworld" id="portal-input-box">
-            <h3 id="portal-input-title">Kaynak: Overworld</h3>
+            <h3 id="portal-input-title">Source: Overworld</h3>
             <div class="grid-3">
               <div class="field">
                 <label for="p-x">X</label>
@@ -857,21 +1009,21 @@
           </div>
 
           <div class="coord-box nether" id="portal-output-box">
-            <h3 id="portal-output-title">Hedef: Nether</h3>
+            <h3 id="portal-output-title">Target: Nether</h3>
             <div class="result-coords" id="portal-result">X: 0 | Y: 64 | Z: 0</div>
             <div class="muted" style="margin-top:8px; text-align:center;" id="portal-formula">floor(0 / 8) , floor(64) , floor(0 / 8)</div>
           </div>
         </div>
 
         <div class="field" style="margin-top:12px;">
-          <label for="portal-save-title">Kayıt Başlığı (isteğe bağlı)</label>
-          <input type="text" id="portal-save-title" placeholder="Örn: Ana Üs Portalı">
+          <label for="portal-save-title" data-i18n="portalSaveLabel">Entry Title (optional)</label>
+          <input type="text" id="portal-save-title" data-i18n-placeholder="portalSavePlaceholder" placeholder="e.g. Main Base Portal">
         </div>
 
         <div class="btn-row">
-          <button type="button" class="btn btn-primary" id="btn-copy-portal">Sonucu Kopyala</button>
-          <button type="button" class="btn" id="btn-save-portal">Koordinatlara Kaydet</button>
-          <button type="button" class="btn" id="btn-swap-portal">Yönü Değiştir</button>
+          <button type="button" class="btn btn-primary" id="btn-copy-portal" data-i18n="btnCopyResult">Copy Result</button>
+          <button type="button" class="btn" id="btn-save-portal" data-i18n="btnSaveToCoords">Save to Coordinates</button>
+          <button type="button" class="btn" id="btn-swap-portal" data-i18n="btnSwapDir">Swap Direction</button>
         </div>
         <div class="status-msg" id="portal-status" aria-live="polite"></div>
       </div>
@@ -881,27 +1033,27 @@
     <section id="tab-anvil" class="panel" role="tabpanel">
       <div class="card">
         <div class="card-title">
-          <span>1. Eşya Seç</span>
-          <span class="muted">Her eşya yalnızca kendi büyülerini gösterir</span>
+          <span data-i18n="anvilStep1">1. Choose Item</span>
+          <span class="muted" data-i18n="anvilStep1Sub">Each item only shows its own enchantments</span>
         </div>
         <div class="item-grid" id="item-selector"></div>
       </div>
 
       <div class="card">
         <div class="card-title">
-          <span id="enchant-panel-title">2. Büyüleri Seç</span>
-          <button type="button" class="btn btn-sm" id="btn-clear-enchants">Seçimleri Temizle</button>
+          <span id="enchant-panel-title">2. Select Enchantments</span>
+          <button type="button" class="btn btn-sm" id="btn-clear-enchants" data-i18n="btnClearEnchants">Clear Selection</button>
         </div>
         <div class="enchant-grid" id="enchant-list"></div>
-        <div class="muted" style="margin-top:10px;" id="conflict-hint">
-          Çakışan büyüler otomatik olarak engellenir. Kitap çarpanları Java 1.21+ değerleridir.
+        <div class="muted" style="margin-top:10px;" id="conflict-hint" data-i18n="anvilConflictHint">
+          Conflicting enchantments are automatically blocked. Book multipliers use Java 1.21+ values.
         </div>
       </div>
 
       <div class="card">
         <div class="card-title">
-          <span>3. En Ucuz Birleştirme Sırası</span>
-          <span class="muted">Önceki işlem cezası: 2ⁿ − 1 (0, 1, 3, 7, 15, 31)</span>
+          <span data-i18n="anvilStep3">3. Cheapest Combining Order</span>
+          <span class="muted" data-i18n="anvilStep3Sub">Prior work penalty: 2ⁿ − 1 (0, 1, 3, 7, 15, 31)</span>
         </div>
         <div id="anvil-output"></div>
       </div>
@@ -911,18 +1063,18 @@
     <section id="tab-coords" class="panel" role="tabpanel">
       <div class="card">
         <div class="card-title">
-          <span>Yeni Koordinat Ekle</span>
-          <span class="muted">Tarayıcı hafızasında (localStorage) saklanır</span>
+          <span data-i18n="coordsAddTitle">Add New Coordinate</span>
+          <span class="muted" data-i18n="coordsAddSub">Stored locally in your browser (localStorage)</span>
         </div>
         <form id="coord-form">
           <div class="grid-2" style="margin-bottom:10px;">
             <div class="field">
-              <label for="c-title">Başlık</label>
-              <input type="text" id="c-title" placeholder="Örn: Zombi Farmı" required>
+              <label for="c-title" data-i18n="labelTitle">Title</label>
+              <input type="text" id="c-title" data-i18n-placeholder="coordTitlePlaceholder" placeholder="e.g. Zombie Farm" required>
             </div>
             <div class="grid-2">
               <div class="field">
-                <label for="c-dim">Boyut</label>
+                <label for="c-dim" data-i18n="labelDim">Dimension</label>
                 <select id="c-dim">
                   <option value="Overworld">Overworld</option>
                   <option value="Nether">Nether</option>
@@ -930,13 +1082,13 @@
                 </select>
               </div>
               <div class="field">
-                <label for="c-tag">Etiket</label>
+                <label for="c-tag" data-i18n="labelTag">Tag</label>
                 <select id="c-tag">
-                  <option value="Üs">Üs</option>
-                  <option value="Portal">Portal</option>
-                  <option value="Bastion">Bastion</option>
-                  <option value="Trial Chamber">Trial Chamber</option>
-                  <option value="Farm">Farm</option>
+                  <option value="Üs" data-i18n="tagBase">Base</option>
+                  <option value="Portal" data-i18n="tagPortal">Portal</option>
+                  <option value="Bastion" data-i18n="tagBastion">Bastion</option>
+                  <option value="Trial Chamber" data-i18n="tagTrial">Trial Chamber</option>
+                  <option value="Farm" data-i18n="tagFarm">Farm</option>
                 </select>
               </div>
             </div>
@@ -958,7 +1110,7 @@
           </div>
 
           <div class="btn-row">
-            <button type="submit" class="btn btn-primary">Deftere Kaydet</button>
+            <button type="submit" class="btn btn-primary" data-i18n="btnSaveCoord">Save to Log</button>
           </div>
           <div class="status-msg" id="coord-status" aria-live="polite"></div>
         </form>
@@ -966,31 +1118,31 @@
 
       <div class="card">
         <div class="card-title">
-          <span>Kayıtlı Koordinatlar</span>
-          <span class="muted" id="coord-count">0 kayıt</span>
+          <span data-i18n="coordsListTitle">Saved Coordinates</span>
+          <span class="muted" id="coord-count">0 / 0</span>
         </div>
         <div class="filter-bar">
-          <input type="search" id="f-search" placeholder="Başlık veya koordinat ara...">
+          <input type="search" id="f-search" data-i18n-placeholder="searchPlaceholder" placeholder="Search title or coordinates...">
           <select id="f-dim">
-            <option value="ALL">Tüm Boyutlar</option>
+            <option value="ALL" data-i18n="allDims">All Dimensions</option>
             <option value="Overworld">Overworld</option>
             <option value="Nether">Nether</option>
             <option value="End">End</option>
           </select>
           <select id="f-tag">
-            <option value="ALL">Tüm Etiketler</option>
-            <option value="Üs">Üs</option>
-            <option value="Portal">Portal</option>
-            <option value="Bastion">Bastion</option>
-            <option value="Trial Chamber">Trial Chamber</option>
-            <option value="Farm">Farm</option>
+            <option value="ALL" data-i18n="allTags">All Tags</option>
+            <option value="Üs" data-i18n="tagBase">Base</option>
+            <option value="Portal" data-i18n="tagPortal">Portal</option>
+            <option value="Bastion" data-i18n="tagBastion">Bastion</option>
+            <option value="Trial Chamber" data-i18n="tagTrial">Trial Chamber</option>
+            <option value="Farm" data-i18n="tagFarm">Farm</option>
           </select>
         </div>
         <div class="coord-list" id="coord-list"></div>
       </div>
     </section>
 
-    <footer>Minecraft Survival &amp; PvP Yardımcısı — Çevrimdışı, tek dosya</footer>
+    <footer data-i18n="footerText">Minecraft Survival &amp; PvP Helper — Offline, single file</footer>
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1000,38 +1152,407 @@
       "use strict";
 
       /* -----------------------------
-       * Tema Yönetimi (localStorage)
+       * Çoklu Dil (i18n: TR / EN)
+       * ----------------------------- */
+      var LANG_KEY = "mc_survival_pvp_lang_v1";
+      var I18N = {
+        tr: {
+          pageTitle: "Minecraft Survival & PvP Yardımcısı",
+          appTitle: "Minecraft Survival & PvP Yardımcısı",
+          langGroupAria: "Dil seçimi",
+          themeToggleAria: "Tema değiştir",
+          themeToLight: "Açık Tema",
+          themeToDark: "Koyu Tema",
+          tabsAria: "Ana sekmeler",
+          tabPortal: "Nether Portal",
+          tabAnvil: "Örs Büyü Sırası",
+          tabCoords: "Koordinat Defteri",
+          portalTitle: "Overworld ↔ Nether 8:1 Koordinat Çevirici",
+          portalSub: "X/Z 8'e bölünür/çarpılır, Y sabit kalır, aşağı yuvarlanır",
+          dirOwToN: "Overworld → Nether (÷ 8)",
+          dirNToOw: "Nether → Overworld (× 8)",
+          srcOverworld: "Kaynak: Overworld",
+          tgtNether: "Hedef: Nether",
+          srcNether: "Kaynak: Nether",
+          tgtOverworld: "Hedef: Overworld",
+          portalSaveLabel: "Kayıt Başlığı (isteğe bağlı)",
+          portalSavePlaceholder: "Örn: Ana Üs Portalı",
+          btnCopyResult: "Sonucu Kopyala",
+          btnSaveToCoords: "Koordinatlara Kaydet",
+          btnSwapDir: "Yönü Değiştir",
+          portalSwapped: "Yön değiştirildi ve sonuç girişe taşındı.",
+          portalSavedMsg: "Koordinat defterine kaydedildi: {title} ({dim} {x} {y} {z})",
+          defaultPortalNether: "Nether Portal",
+          defaultPortalOverworld: "Overworld Portal",
+          anvilStep1: "1. Eşya Seç",
+          anvilStep1Sub: "Her eşya yalnızca kendi büyülerini gösterir",
+          anvilStep2Title: "2. Büyüleri Seç ({item})",
+          btnClearEnchants: "Seçimleri Temizle",
+          anvilConflictHint: "Çakışan büyüler otomatik olarak engellenir. Kitap çarpanları Java 1.21+ değerleridir.",
+          anvilStep3: "3. En Ucuz Birleştirme Sırası",
+          anvilStep3Sub: "Önceki işlem cezası: 2ⁿ − 1 (0, 1, 3, 7, 15, 31)",
+          anvilEmpty: "En düşük XP sırasını görmek için en az bir büyü seç.",
+          anvilTooExpensive: "⚠ Çok Pahalı! (39+) — En az bir birleştirme adımı 39 XP seviyesini aşıyor (en yüksek adım: {max} XP).",
+          anvilSurvivalOk: "Survival uyumlu! Tüm adımlar 39 XP seviyesi veya altında.",
+          statTotalXp: "Toplam XP Maliyeti",
+          statMaxStep: "En Pahalı Adım",
+          statTotalSteps: "Toplam Adım",
+          lvlShort: "sv",
+          stepTitle: "{i}. Hedef: {target} + Kurban: {sacrifice}",
+          stepSub: "Büyü: {ench} | Ceza: {pen} ({pt} + {ps})",
+          stepExpensiveTag: " — Çok Pahalı!",
+          coordsAddTitle: "Yeni Koordinat Ekle",
+          coordsAddSub: "Tarayıcı hafızasında (localStorage) saklanır",
+          labelTitle: "Başlık",
+          coordTitlePlaceholder: "Örn: Zombi Farmı",
+          labelDim: "Boyut",
+          labelTag: "Etiket",
+          tagBase: "Üs",
+          tagPortal: "Portal",
+          tagBastion: "Bastion",
+          tagTrial: "Trial Chamber",
+          tagFarm: "Farm",
+          btnSaveCoord: "Deftere Kaydet",
+          coordsListTitle: "Kayıtlı Koordinatlar",
+          coordCount: "{shown} / {total} kayıt",
+          searchPlaceholder: "Başlık veya koordinat ara...",
+          allDims: "Tüm Boyutlar",
+          allTags: "Tüm Etiketler",
+          coordsEmpty: "Henüz kayıtlı koordinat yok.",
+          coordsNoMatch: "Filtreyle eşleşen kayıt bulunamadı.",
+          btnCopy: "Kopyala",
+          btnDelete: "Sil",
+          copiedMsg: "Kopyalandı: {text}",
+          copyFailMsg: "Kopyalama başarısız.",
+          savedToast: "Kaydedildi: {title}",
+          deletedMsg: "Kayıt silindi.",
+          storageFailMsg: "Tarayıcı hafızasına kaydedilemedi.",
+          footerText: "Minecraft Survival & PvP Yardımcısı — Çevrimdışı, tek dosya",
+          items: {
+            sword: "Kılıç",
+            pickaxe: "Kazma",
+            helmet: "Kask",
+            chestplate: "Göğüslük",
+            leggings: "Pantolon",
+            boots: "Bot",
+            elytra: "Elytra",
+            mace: "Gürz"
+          },
+          enchants: {
+            sharpness: "Keskinlik",
+            smite: "Darbe",
+            bane: "Eklembacaklıların Kıyameti",
+            knockback: "Savurma",
+            looting: "Ganimet",
+            fire_aspect: "Alevden Çehre",
+            unbreaking: "Kırılmazlık",
+            mending: "Tamir",
+            efficiency: "Verimlilik",
+            fortune: "Servet",
+            silk_touch: "İpeksi Dokunuş",
+            protection: "Koruma",
+            fire_prot: "Ateş Koruması",
+            proj_prot: "Mermi Koruması",
+            blast_prot: "Patlama Koruması",
+            thorns: "Dikenler",
+            respiration: "Solungaç",
+            aqua_affinity: "Su Adaptasyonu",
+            feather_falling: "Tüy Düşüşü",
+            depth_strider: "Derin Koşucu",
+            density: "Yoğunluk",
+            breach: "İhlal",
+            wind_burst: "Rüzgar Patlaması"
+          }
+        },
+        en: {
+          pageTitle: "Minecraft Survival & PvP Helper",
+          appTitle: "Minecraft Survival & PvP Helper",
+          langGroupAria: "Language selection",
+          themeToggleAria: "Toggle theme",
+          themeToLight: "Light Theme",
+          themeToDark: "Dark Theme",
+          tabsAria: "Main tabs",
+          tabPortal: "Nether Portal",
+          tabAnvil: "Anvil Enchant Order",
+          tabCoords: "Coordinate Log",
+          portalTitle: "Overworld ↔ Nether 8:1 Coordinate Converter",
+          portalSub: "X/Z divided or multiplied by 8, Y stays fixed, rounded down",
+          dirOwToN: "Overworld → Nether (÷ 8)",
+          dirNToOw: "Nether → Overworld (× 8)",
+          srcOverworld: "Source: Overworld",
+          tgtNether: "Target: Nether",
+          srcNether: "Source: Nether",
+          tgtOverworld: "Target: Overworld",
+          portalSaveLabel: "Entry Title (optional)",
+          portalSavePlaceholder: "e.g. Main Base Portal",
+          btnCopyResult: "Copy Result",
+          btnSaveToCoords: "Save to Coordinates",
+          btnSwapDir: "Swap Direction",
+          portalSwapped: "Direction swapped and result moved to input.",
+          portalSavedMsg: "Saved to coordinate log: {title} ({dim} {x} {y} {z})",
+          defaultPortalNether: "Nether Portal",
+          defaultPortalOverworld: "Overworld Portal",
+          anvilStep1: "1. Choose Item",
+          anvilStep1Sub: "Each item only shows its own enchantments",
+          anvilStep2Title: "2. Select Enchantments ({item})",
+          btnClearEnchants: "Clear Selection",
+          anvilConflictHint: "Conflicting enchantments are automatically blocked. Book multipliers use Java 1.21+ values.",
+          anvilStep3: "3. Cheapest Combining Order",
+          anvilStep3Sub: "Prior work penalty: 2ⁿ − 1 (0, 1, 3, 7, 15, 31)",
+          anvilEmpty: "Select at least one enchantment to see the cheapest XP order.",
+          anvilTooExpensive: "⚠ Too Expensive! (39+) — At least one step exceeds 39 XP levels (highest step: {max} XP).",
+          anvilSurvivalOk: "Survival friendly! All steps are 39 XP levels or below.",
+          statTotalXp: "Total XP Cost",
+          statMaxStep: "Most Expensive Step",
+          statTotalSteps: "Total Steps",
+          lvlShort: "lvl",
+          stepTitle: "{i}. Target: {target} + Sacrifice: {sacrifice}",
+          stepSub: "Enchant: {ench} | Penalty: {pen} ({pt} + {ps})",
+          stepExpensiveTag: " — Too Expensive!",
+          coordsAddTitle: "Add New Coordinate",
+          coordsAddSub: "Stored locally in your browser (localStorage)",
+          labelTitle: "Title",
+          coordTitlePlaceholder: "e.g. Zombie Farm",
+          labelDim: "Dimension",
+          labelTag: "Tag",
+          tagBase: "Base",
+          tagPortal: "Portal",
+          tagBastion: "Bastion",
+          tagTrial: "Trial Chamber",
+          tagFarm: "Farm",
+          btnSaveCoord: "Save to Log",
+          coordsListTitle: "Saved Coordinates",
+          coordCount: "{shown} / {total} entries",
+          searchPlaceholder: "Search title or coordinates...",
+          allDims: "All Dimensions",
+          allTags: "All Tags",
+          coordsEmpty: "No saved coordinates yet.",
+          coordsNoMatch: "No entries match your filter.",
+          btnCopy: "Copy",
+          btnDelete: "Delete",
+          copiedMsg: "Copied: {text}",
+          copyFailMsg: "Copy failed.",
+          savedToast: "Saved: {title}",
+          deletedMsg: "Entry deleted.",
+          storageFailMsg: "Could not save to browser storage.",
+          footerText: "Minecraft Survival & PvP Helper — Offline, single file",
+          items: {
+            sword: "Sword",
+            pickaxe: "Pickaxe",
+            helmet: "Helmet",
+            chestplate: "Chestplate",
+            leggings: "Leggings",
+            boots: "Boots",
+            elytra: "Elytra",
+            mace: "Mace"
+          },
+          enchants: {
+            sharpness: "Sharpness",
+            smite: "Smite",
+            bane: "Bane of Arthropods",
+            knockback: "Knockback",
+            looting: "Looting",
+            fire_aspect: "Fire Aspect",
+            unbreaking: "Unbreaking",
+            mending: "Mending",
+            efficiency: "Efficiency",
+            fortune: "Fortune",
+            silk_touch: "Silk Touch",
+            protection: "Protection",
+            fire_prot: "Fire Protection",
+            proj_prot: "Projectile Protection",
+            blast_prot: "Blast Protection",
+            thorns: "Thorns",
+            respiration: "Respiration",
+            aqua_affinity: "Aqua Affinity",
+            feather_falling: "Feather Falling",
+            depth_strider: "Depth Strider",
+            density: "Density",
+            breach: "Breach",
+            wind_burst: "Wind Burst"
+          }
+        }
+      };
+
+      var TAG_KEYS = {
+        "Üs": "tagBase",
+        "Portal": "tagPortal",
+        "Bastion": "tagBastion",
+        "Trial Chamber": "tagTrial",
+        "Farm": "tagFarm"
+      };
+
+      function detectInitialLang() {
+        var saved = null;
+        try { saved = localStorage.getItem(LANG_KEY); } catch (e) {}
+        if (saved === "tr" || saved === "en") return saved;
+        var list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ""];
+        for (var i = 0; i < list.length; i++) {
+          var code = String(list[i] || "").toLowerCase();
+          if (code.indexOf("tr") === 0) return "tr";
+          if (code.indexOf("en") === 0) return "en";
+        }
+        return "en";
+      }
+
+      var currentLang = detectInitialLang();
+
+      function t(key, vars) {
+        var dict = I18N[currentLang] || I18N.en;
+        var str = dict[key];
+        if (str === undefined) str = I18N.en[key];
+        if (str === undefined) return key;
+        if (!vars) return str;
+        return String(str).replace(/\{(\w+)\}/g, function (_, k) {
+          return vars[k] !== undefined ? String(vars[k]) : "{" + k + "}";
+        });
+      }
+
+      function translateTag(rawTag) {
+        var k = TAG_KEYS[rawTag];
+        return k ? t(k) : rawTag;
+      }
+
+      function getItemName(item) {
+        var dict = (I18N[currentLang] && I18N[currentLang].items) || {};
+        return dict[item.id] || item.name;
+      }
+
+      function getEnchantName(eid) {
+        var dict = (I18N[currentLang] && I18N[currentLang].enchants) || {};
+        return dict[eid] || (ENCHANTS[eid] ? ENCHANTS[eid].name : eid);
+      }
+
+      /* -----------------------------
+       * Tema Yönetimi (localStorage + prefers-color-scheme)
        * ----------------------------- */
       var THEME_KEY = "mc_survival_pvp_theme_v1";
       var themeBtn = document.getElementById("btn-theme-toggle");
+      var themeLabelEl = document.getElementById("theme-toggle-label");
+      var themeMedia = window.matchMedia ? window.matchMedia("(prefers-color-scheme: light)") : null;
+      var motionMedia = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+
+      function getStoredTheme() {
+        try {
+          var v = localStorage.getItem(THEME_KEY);
+          return (v === "light" || v === "dark") ? v : null;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function getSystemTheme() {
+        return (themeMedia && themeMedia.matches) ? "light" : "dark";
+      }
+
+      function updateThemeButtonLabel(theme) {
+        var isLight = theme === "light";
+        themeLabelEl.textContent = isLight ? t("themeToDark") : t("themeToLight");
+        themeBtn.setAttribute("aria-pressed", isLight ? "true" : "false");
+      }
 
       function applyTheme(theme) {
         var next = theme === "light" ? "light" : "dark";
         if (next === "light") {
           document.documentElement.setAttribute("data-theme", "light");
-          themeBtn.textContent = "Koyu Tema";
-          themeBtn.setAttribute("aria-pressed", "true");
         } else {
           document.documentElement.removeAttribute("data-theme");
-          themeBtn.textContent = "Açık Tema";
-          themeBtn.setAttribute("aria-pressed", "false");
         }
+        updateThemeButtonLabel(next);
       }
 
-      try {
-        applyTheme(localStorage.getItem(THEME_KEY));
-      } catch (e) {
-        applyTheme("dark");
+      applyTheme(getStoredTheme() || getSystemTheme());
+
+      if (themeMedia) {
+        var onSystemThemeChange = function () {
+          if (!getStoredTheme()) {
+            applyTheme(getSystemTheme());
+          }
+        };
+        if (themeMedia.addEventListener) {
+          themeMedia.addEventListener("change", onSystemThemeChange);
+        } else if (themeMedia.addListener) {
+          themeMedia.addListener(onSystemThemeChange);
+        }
       }
 
       themeBtn.addEventListener("click", function () {
         var current = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
         var next = current === "light" ? "dark" : "light";
-        applyTheme(next);
-        try {
-          localStorage.setItem(THEME_KEY, next);
-        } catch (e) {}
+        var reduceMotion = motionMedia && motionMedia.matches;
+
+        function commit() {
+          applyTheme(next);
+          try {
+            localStorage.setItem(THEME_KEY, next);
+          } catch (e) {}
+        }
+
+        if (!reduceMotion && typeof document.startViewTransition === "function") {
+          document.startViewTransition(commit);
+        } else {
+          commit();
+        }
       });
+
+      /* -----------------------------
+       * Dil Değiştirme ve DOM Uygulama
+       * ----------------------------- */
+      var langBtns = document.querySelectorAll(".lang-btn");
+
+      function applyStaticI18n() {
+        document.documentElement.lang = currentLang;
+        document.title = t("pageTitle");
+
+        var textEls = document.querySelectorAll("[data-i18n]");
+        for (var i = 0; i < textEls.length; i++) {
+          var key = textEls[i].getAttribute("data-i18n");
+          textEls[i].textContent = t(key);
+        }
+
+        var phEls = document.querySelectorAll("[data-i18n-placeholder]");
+        for (var p = 0; p < phEls.length; p++) {
+          phEls[p].setAttribute("placeholder", t(phEls[p].getAttribute("data-i18n-placeholder")));
+        }
+
+        var ariaEls = document.querySelectorAll("[data-i18n-aria-label]");
+        for (var a = 0; a < ariaEls.length; a++) {
+          ariaEls[a].setAttribute("aria-label", t(ariaEls[a].getAttribute("data-i18n-aria-label")));
+        }
+
+        for (var b = 0; b < langBtns.length; b++) {
+          var active = langBtns[b].getAttribute("data-lang") === currentLang;
+          langBtns[b].classList.toggle("active", active);
+          langBtns[b].setAttribute("aria-pressed", active ? "true" : "false");
+        }
+
+        var currentTheme = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
+        updateThemeButtonLabel(currentTheme);
+      }
+
+      function setLanguage(lang, persist) {
+        if (lang !== "tr" && lang !== "en") return;
+        currentLang = lang;
+        if (persist) {
+          try {
+            localStorage.setItem(LANG_KEY, lang);
+          } catch (e) {}
+        }
+        applyStaticI18n();
+        if (typeof setPortalDir === "function") setPortalDir(portalDir);
+        if (typeof renderItems === "function") renderItems();
+        if (typeof renderEnchants === "function") renderEnchants();
+        if (typeof renderAnvilResult === "function") renderAnvilResult();
+        if (typeof renderCoords === "function") renderCoords();
+        if (portalStatus) portalStatus.textContent = "";
+        if (coordStatusEl) coordStatusEl.textContent = "";
+      }
+
+      for (var lb = 0; lb < langBtns.length; lb++) {
+        langBtns[lb].addEventListener("click", function () {
+          setLanguage(this.getAttribute("data-lang"), true);
+        });
+      }
 
       /* -----------------------------
        * Yardımcı: Toast Bildirimi
@@ -1054,7 +1575,7 @@
        * ----------------------------- */
       function copyText(text, statusEl, okMsg) {
         function done() {
-          var message = okMsg || "Kopyalandı: " + text;
+          var message = okMsg || t("copiedMsg", { text: text });
           if (statusEl) {
             statusEl.textContent = message;
           }
@@ -1072,8 +1593,9 @@
             document.execCommand("copy");
             done();
           } catch (e) {
-            if (statusEl) statusEl.textContent = "Kopyalama başarısız.";
-            showToast("Kopyalama başarısız.");
+            var failMsg = t("copyFailMsg");
+            if (statusEl) statusEl.textContent = failMsg;
+            showToast(failMsg);
           }
           document.body.removeChild(ta);
         }
@@ -1157,13 +1679,13 @@
         if (dir === "ow-to-n") {
           portalInputBox.className = "coord-box overworld";
           portalOutputBox.className = "coord-box nether";
-          portalInputTitle.textContent = "Kaynak: Overworld";
-          portalOutputTitle.textContent = "Hedef: Nether";
+          portalInputTitle.textContent = t("srcOverworld");
+          portalOutputTitle.textContent = t("tgtNether");
         } else {
           portalInputBox.className = "coord-box nether";
           portalOutputBox.className = "coord-box overworld";
-          portalInputTitle.textContent = "Kaynak: Nether";
-          portalOutputTitle.textContent = "Hedef: Overworld";
+          portalInputTitle.textContent = t("srcNether");
+          portalOutputTitle.textContent = t("tgtOverworld");
         }
         calcPortal();
       }
@@ -1184,19 +1706,20 @@
         pY.value = out.y;
         pZ.value = out.z;
         setPortalDir(portalDir === "ow-to-n" ? "n-to-ow" : "ow-to-n");
-        portalStatus.textContent = "Yön değiştirildi ve sonuç girişe taşındı.";
+        portalStatus.textContent = t("portalSwapped");
       });
 
       document.getElementById("btn-copy-portal").addEventListener("click", function () {
         var out = calcPortal();
-        copyText(out.x + " " + out.y + " " + out.z, portalStatus, "Kopyalandı: " + out.x + " " + out.y + " " + out.z);
+        var text = out.x + " " + out.y + " " + out.z;
+        copyText(text, portalStatus, t("copiedMsg", { text: text }));
       });
 
       document.getElementById("btn-save-portal").addEventListener("click", function () {
         var out = calcPortal();
         var title = portalSaveTitle.value.trim();
         if (!title) {
-          title = (out.dim === "Nether" ? "Nether Portal" : "Overworld Portal");
+          title = (out.dim === "Nether" ? t("defaultPortalNether") : t("defaultPortalOverworld"));
         }
         addCoordEntry({
           title: title,
@@ -1207,8 +1730,14 @@
           tag: "Portal"
         });
         portalSaveTitle.value = "";
-        portalStatus.textContent = "Koordinat defterine kaydedildi: " + title + " (" + out.dim + " " + out.x + " " + out.y + " " + out.z + ")";
-        showToast("Kaydedildi: " + title);
+        portalStatus.textContent = t("portalSavedMsg", {
+          title: title,
+          dim: out.dim,
+          x: out.x,
+          y: out.y,
+          z: out.z
+        });
+        showToast(t("savedToast", { title: title }));
       });
 
       /* -----------------------------
@@ -1348,12 +1877,13 @@
       function solveAnvil(itemName, enchantIds) {
         var nodes = [{ isItem: true, work: 0, enchCost: 0, label: itemName }];
         for (var i = 0; i < enchantIds.length; i++) {
-          var e = ENCHANTS[enchantIds[i]];
+          var eid = enchantIds[i];
+          var e = ENCHANTS[eid];
           nodes.push({
             isItem: false,
             work: 0,
             enchCost: e.level * e.mult,
-            label: e.name + " " + e.roman
+            label: getEnchantName(eid) + " " + e.roman
           });
         }
 
@@ -1456,7 +1986,7 @@
         for (var i = 0; i < ITEMS.length; i++) {
           var it = ITEMS[i];
           var cls = "item-btn" + (it.id === selectedItemId ? " active" : "");
-          html += '<button type="button" class="' + cls + '" data-item="' + it.id + '">' + it.name + "</button>";
+          html += '<button type="button" class="' + cls + '" data-item="' + it.id + '">' + escapeHtml(getItemName(it)) + "</button>";
         }
         itemSelectorEl.innerHTML = html;
 
@@ -1474,7 +2004,7 @@
 
       function renderEnchants() {
         var item = getCurrentItem();
-        enchantPanelTitle.textContent = "2. Büyüleri Seç (" + item.name + ")";
+        enchantPanelTitle.textContent = t("anvilStep2Title", { item: getItemName(item) });
         var blocked = getBlockedByConflict(item, selectedEnchants);
 
         var html = "";
@@ -1488,7 +2018,7 @@
             '<label class="' + cls + '">' +
               '<span class="enchant-left">' +
                 '<input type="checkbox" data-enchant="' + eid + '"' + (checked ? " checked" : "") + (disabled ? " disabled" : "") + ">" +
-                '<span class="enchant-name">' + e.name + " " + e.roman + "</span>" +
+                '<span class="enchant-name">' + escapeHtml(getEnchantName(eid)) + " " + e.roman + "</span>" +
               "</span>" +
               '<span class="enchant-meta">×' + e.mult + " (" + (e.level * e.mult) + " XP)</span>" +
             "</label>";
@@ -1522,38 +2052,45 @@
       function renderAnvilResult() {
         var item = getCurrentItem();
         if (selectedEnchants.length === 0) {
-          anvilOutputEl.innerHTML = '<div class="empty-state">En düşük XP sırasını görmek için en az bir büyü seç.</div>';
+          anvilOutputEl.innerHTML = '<div class="empty-state">' + escapeHtml(t("anvilEmpty")) + "</div>";
           return;
         }
 
-        var result = solveAnvil(item.name, selectedEnchants);
+        var result = solveAnvil(getItemName(item), selectedEnchants);
         var tooExpensive = result.maxStep > 39;
 
         var html = "";
         if (tooExpensive) {
-          html += '<div class="alert-danger">⚠ Çok Pahalı! (39+) — En az bir birleştirme adımı 39 XP seviyesini aşıyor (en yüksek adım: ' + result.maxStep + " XP).</div>";
+          html += '<div class="alert-danger">' + escapeHtml(t("anvilTooExpensive", { max: result.maxStep })) + "</div>";
         } else {
-          html += '<div class="alert-ok">Survival uyumlu! Tüm adımlar 39 XP seviyesi veya altında.</div>';
+          html += '<div class="alert-ok">' + escapeHtml(t("anvilSurvivalOk")) + "</div>";
         }
 
         html +=
           '<div class="summary-bar">' +
-            '<div class="stat-box"><div class="stat-label">Toplam XP Maliyeti</div><div class="stat-value">' + result.total + " sv</div></div>" +
-            '<div class="stat-box"><div class="stat-label">En Pahalı Adım</div><div class="stat-value">' + result.maxStep + " sv</div></div>" +
-            '<div class="stat-box"><div class="stat-label">Toplam Adım</div><div class="stat-value">' + result.steps.length + "</div></div>" +
+            '<div class="stat-box"><div class="stat-label">' + escapeHtml(t("statTotalXp")) + '</div><div class="stat-value">' + result.total + " " + escapeHtml(t("lvlShort")) + "</div></div>" +
+            '<div class="stat-box"><div class="stat-label">' + escapeHtml(t("statMaxStep")) + '</div><div class="stat-value">' + result.maxStep + " " + escapeHtml(t("lvlShort")) + "</div></div>" +
+            '<div class="stat-box"><div class="stat-label">' + escapeHtml(t("statTotalSteps")) + '</div><div class="stat-value">' + result.steps.length + "</div></div>" +
           "</div>";
 
         html += '<div class="step-list">';
         for (var i = 0; i < result.steps.length; i++) {
           var s = result.steps[i];
           var exp = s.cost > 39;
+          var titleStr = t("stepTitle", { i: i + 1, target: s.target, sacrifice: s.sacrifice });
+          var subStr = t("stepSub", {
+            ench: s.enchCost,
+            pen: s.penalty,
+            pt: priorWorkPenalty(s.targetWork),
+            ps: priorWorkPenalty(s.sacWork)
+          });
           html +=
             '<div class="step-item' + (exp ? " expensive" : "") + '">' +
               '<div class="step-main">' +
-                '<div class="step-title">' + (i + 1) + ". Hedef: " + escapeHtml(s.target) + " + Kurban: " + escapeHtml(s.sacrifice) + "</div>" +
-                '<div class="step-sub">Büyü: ' + s.enchCost + " | Ceza: " + s.penalty + " (" + priorWorkPenalty(s.targetWork) + " + " + priorWorkPenalty(s.sacWork) + ")</div>" +
+                '<div class="step-title">' + escapeHtml(titleStr) + "</div>" +
+                '<div class="step-sub">' + escapeHtml(subStr) + "</div>" +
               "</div>" +
-              '<div class="step-cost">' + s.cost + " XP" + (exp ? " — Çok Pahalı!" : "") + "</div>" +
+              '<div class="step-cost">' + s.cost + " XP" + (exp ? escapeHtml(t("stepExpensiveTag")) : "") + "</div>" +
             "</div>";
         }
         html += "</div>";
@@ -1593,7 +2130,7 @@
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
         } catch (e) {
-          coordStatusEl.textContent = "Tarayıcı hafızasına kaydedilemedi.";
+          coordStatusEl.textContent = t("storageFailMsg");
         }
       }
 
@@ -1628,16 +2165,17 @@
           if (dim !== "ALL" && item.dim !== dim) return false;
           if (tag !== "ALL" && item.tag !== tag) return false;
           if (q) {
-            var hay = (item.title + " " + item.dim + " " + item.tag + " " + item.x + " " + item.y + " " + item.z).toLowerCase();
+            var translatedTag = translateTag(item.tag);
+            var hay = (item.title + " " + item.dim + " " + item.tag + " " + translatedTag + " " + item.x + " " + item.y + " " + item.z).toLowerCase();
             if (hay.indexOf(q) === -1) return false;
           }
           return true;
         });
 
-        coordCountEl.textContent = filtered.length + " / " + list.length + " kayıt";
+        coordCountEl.textContent = t("coordCount", { shown: filtered.length, total: list.length });
 
         if (filtered.length === 0) {
-          coordListEl.innerHTML = '<div class="empty-state">' + (list.length === 0 ? "Henüz kayıtlı koordinat yok." : "Filtreyle eşleşen kayıt bulunamadı.") + "</div>";
+          coordListEl.innerHTML = '<div class="empty-state">' + escapeHtml(list.length === 0 ? t("coordsEmpty") : t("coordsNoMatch")) + "</div>";
           return;
         }
 
@@ -1651,13 +2189,13 @@
                 '<div class="saved-title">' + escapeHtml(c.title) + "</div>" +
                 '<div class="saved-tags">' +
                   '<span class="pill ' + escapeHtml(c.dim) + '">' + escapeHtml(c.dim) + "</span>" +
-                  '<span class="pill">' + escapeHtml(c.tag) + "</span>" +
+                  '<span class="pill">' + escapeHtml(translateTag(c.tag)) + "</span>" +
                   '<span class="saved-xyz">X:' + c.x + " Y:" + c.y + " Z:" + c.z + "</span>" +
                 "</div>" +
               "</div>" +
               '<div class="saved-actions">' +
-                '<button type="button" class="btn btn-sm" data-copy="' + escapeHtml(xyz) + '">Kopyala</button>' +
-                '<button type="button" class="btn btn-sm btn-danger" data-del="' + escapeHtml(c.id) + '">Sil</button>' +
+                '<button type="button" class="btn btn-sm" data-copy="' + escapeHtml(xyz) + '">' + escapeHtml(t("btnCopy")) + "</button>" +
+                '<button type="button" class="btn btn-sm btn-danger" data-del="' + escapeHtml(c.id) + '">' + escapeHtml(t("btnDelete")) + "</button>" +
               "</div>" +
             "</div>";
         }
@@ -1667,7 +2205,7 @@
         for (var b = 0; b < copyBtns.length; b++) {
           copyBtns[b].addEventListener("click", function () {
             var val = this.getAttribute("data-copy");
-            copyText(val, coordStatusEl, "Kopyalandı: " + val);
+            copyText(val, coordStatusEl, t("copiedMsg", { text: val }));
           });
         }
 
@@ -1675,7 +2213,7 @@
         for (var k = 0; k < delBtns.length; k++) {
           delBtns[k].addEventListener("click", function () {
             deleteCoordEntry(this.getAttribute("data-del"));
-            coordStatusEl.textContent = "Kayıt silindi.";
+            coordStatusEl.textContent = t("deletedMsg");
           });
         }
       }
@@ -1693,8 +2231,8 @@
           tag: document.getElementById("c-tag").value
         });
         document.getElementById("c-title").value = "";
-        coordStatusEl.textContent = "Kaydedildi: " + title;
-        showToast("Kaydedildi: " + title);
+        coordStatusEl.textContent = t("savedToast", { title: title });
+        showToast(t("savedToast", { title: title }));
       });
 
       fSearch.addEventListener("input", renderCoords);
@@ -1704,7 +2242,8 @@
       /* -----------------------------
        * İlk Yükleme
        * ----------------------------- */
-      calcPortal();
+      applyStaticI18n();
+      setPortalDir(portalDir);
       renderItems();
       renderEnchants();
       renderAnvilResult();
