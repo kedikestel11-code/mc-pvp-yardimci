@@ -1500,57 +1500,60 @@
        * ----------------------------- */
       var langBtns = document.querySelectorAll(".lang-btn");
 
-      function applyStaticI18n() {
-        document.documentElement.lang = currentLang;
+      function applyLanguage(lang, persist) {
+        var next = String(lang || "").trim().toLowerCase();
+        if (next !== "tr" && next !== "en") return;
+        currentLang = next;
+
+        if (persist !== false) {
+          try {
+            localStorage.setItem(LANG_KEY, next);
+          } catch (e) {}
+        }
+
+        document.documentElement.lang = next;
         document.title = t("pageTitle");
 
         var textEls = document.querySelectorAll("[data-i18n]");
         for (var i = 0; i < textEls.length; i++) {
           var key = textEls[i].getAttribute("data-i18n");
-          textEls[i].textContent = t(key);
+          if (key) textEls[i].textContent = t(key);
         }
 
         var phEls = document.querySelectorAll("[data-i18n-placeholder]");
         for (var p = 0; p < phEls.length; p++) {
-          phEls[p].setAttribute("placeholder", t(phEls[p].getAttribute("data-i18n-placeholder")));
+          var phKey = phEls[p].getAttribute("data-i18n-placeholder");
+          if (phKey) phEls[p].setAttribute("placeholder", t(phKey));
         }
 
-        var ariaEls = document.querySelectorAll("[data-i18n-aria-label]");
+        var ariaEls = document.querySelectorAll("[data-i18n-aria-label], [data-i18n-aria]");
         for (var a = 0; a < ariaEls.length; a++) {
-          ariaEls[a].setAttribute("aria-label", t(ariaEls[a].getAttribute("data-i18n-aria-label")));
+          var ariaKey = ariaEls[a].getAttribute("data-i18n-aria-label") || ariaEls[a].getAttribute("data-i18n-aria");
+          if (ariaKey) ariaEls[a].setAttribute("aria-label", t(ariaKey));
         }
 
         for (var b = 0; b < langBtns.length; b++) {
-          var active = langBtns[b].getAttribute("data-lang") === currentLang;
+          var btnLang = String(langBtns[b].getAttribute("data-lang") || "").trim().toLowerCase();
+          var active = btnLang === next;
           langBtns[b].classList.toggle("active", active);
           langBtns[b].setAttribute("aria-pressed", active ? "true" : "false");
         }
 
         var currentTheme = document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark";
         updateThemeButtonLabel(currentTheme);
-      }
 
-      function setLanguage(lang, persist) {
-        if (lang !== "tr" && lang !== "en") return;
-        currentLang = lang;
-        if (persist) {
-          try {
-            localStorage.setItem(LANG_KEY, lang);
-          } catch (e) {}
-        }
-        applyStaticI18n();
-        if (typeof setPortalDir === "function") setPortalDir(portalDir);
+        if (typeof setPortalDir === "function" && typeof portalDir !== "undefined") setPortalDir(portalDir);
         if (typeof renderItems === "function") renderItems();
         if (typeof renderEnchants === "function") renderEnchants();
         if (typeof renderAnvilResult === "function") renderAnvilResult();
         if (typeof renderCoords === "function") renderCoords();
-        if (portalStatus) portalStatus.textContent = "";
-        if (coordStatusEl) coordStatusEl.textContent = "";
+        if (typeof portalStatus !== "undefined" && portalStatus) portalStatus.textContent = "";
+        if (typeof coordStatusEl !== "undefined" && coordStatusEl) coordStatusEl.textContent = "";
       }
 
       for (var lb = 0; lb < langBtns.length; lb++) {
         langBtns[lb].addEventListener("click", function () {
-          setLanguage(this.getAttribute("data-lang"), true);
+          applyLanguage(this.getAttribute("data-lang"), true);
         });
       }
 
@@ -1624,8 +1627,8 @@
         }
       }
 
-      for (var t = 0; t < tabBtns.length; t++) {
-        tabBtns[t].addEventListener("click", function () {
+      for (var tabIdx = 0; tabIdx < tabBtns.length; tabIdx++) {
+        tabBtns[tabIdx].addEventListener("click", function () {
           switchTab(this.getAttribute("data-tab"));
         });
       }
@@ -2242,12 +2245,7 @@
       /* -----------------------------
        * İlk Yükleme
        * ----------------------------- */
-      applyStaticI18n();
-      setPortalDir(portalDir);
-      renderItems();
-      renderEnchants();
-      renderAnvilResult();
-      renderCoords();
+      applyLanguage(currentLang, false);
     })();
   </script>
 </body>
