@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Minecraft Survival &amp; PvP Helper</title>
   <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0b0e14">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon-180.png">
   <script>
     (function () {
       var LANG_KEY = "mc_survival_pvp_lang_v1";
@@ -2246,6 +2249,10 @@
        * İlk Yükleme
        * ----------------------------- */
       applyLanguage(currentLang, false);
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("./sw.js").catch(function () {});
+      }
     })();
   </script>
 </body>
